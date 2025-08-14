@@ -11,13 +11,13 @@ import java.util.List;
 @Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, componentModel = MappingConstants.ComponentModel.SPRING)
 public interface ExpenseMapper {
 
-    @Mapping(source = "appUser.name", target = "appUserFirstName")
+    @Mapping(source = "appUser.name", target = "appUserName")
     @Mapping(source = "appUser.surname", target = "appUserSurname")
-    @Mapping(source = "account.amount", target = "accountAmount")
     @Mapping(source = "expenseCategory.name", target = "expenseCategoryName")
     @Mapping(source = "amount", target = "expenseAmount")
     @Mapping(source = "expenseDate", target = "expenseDate")
     @Mapping(source = "comment", target = "appUserComment")
+    @Mapping(source = "account.amount", target = "remainingBalance")
     ExpenseSummary toExpenseSummary(Expense expense);
 
     List<ExpenseSummary> toExpenseSummaries(List<Expense> expenses);

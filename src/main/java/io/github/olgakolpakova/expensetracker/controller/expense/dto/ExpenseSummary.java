@@ -20,13 +20,10 @@ import java.time.LocalDate;
 public class ExpenseSummary implements Serializable {
 
     @NotNull
-    private String appUserFirstName;
+    private String appUserName;
 
     @NotNull
     private String appUserSurname;
-
-    @NotNull
-    private BigDecimal accountAmount;
 
     @NotNull
     private String expenseCategoryName;
@@ -38,4 +35,7 @@ public class ExpenseSummary implements Serializable {
 
     @Size(max = 255)
     private String appUserComment;
+
+    @NotNull
+    private BigDecimal remainingBalance;
 }
