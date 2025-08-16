@@ -7,8 +7,14 @@ import lombok.Getter;
 @Getter
 public enum Error {
 
+    APP_USER_NOT_FOUND("App user not found"),
+
+    ACCOUNT_NOT_FOUND("Account not found"),
+    ACCOUNT_AND_USER_MISMATCH("App user ID and account ID do not match"),
+
     EXPENSE_NOT_FOUND("Expense not found"),
-    EXPENSE_AMOUNT_IS_GREATER_THAN_REMAINING_BALANCE("Expense amount is greater than remaining balance");
+    EXPENSE_CATEGORY_NOT_FOUND("Expense category not found"),
+    EXPENSE_AMOUNT_EXCEEDS_AVAILABLE_BALANCE("Expense amount exceeds available balance");
 
     private final String message;
 }

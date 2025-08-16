@@ -3,6 +3,7 @@ package io.github.olgakolpakova.expensetracker.infrastructure.rest;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.error.ApiError;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.DataNotFoundException;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.ForbiddenException;
+import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.UnprocessableEntityException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,21 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         apiError.setPath(request.getRequestURI());
 
         return new ResponseEntity<>(apiError, HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * Handles cases when a business rule is violated. For example, the expense amount exceeds the available balance of the account.
+     * Produces a 422 Unprocessable Entity response with an error message and request path.
+     */
+    @ExceptionHandler(UnprocessableEntityException.class)
+    public ResponseEntity<ApiError> handleUnprocessableEntityException(UnprocessableEntityException exception, HttpServletRequest request) {
+
+        ApiError apiError = new ApiError();
+        apiError.setStatus(HttpStatus.UNPROCESSABLE_ENTITY);
+        apiError.setMessage(exception.getMessage());
+        apiError.setPath(request.getRequestURI());
+
+        return new ResponseEntity<>(apiError, HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.olgakolpakova.expensetracker.persistance.expense;
 
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseDto;
 import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseSummary;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -21,4 +22,9 @@ public interface ExpenseMapper {
     ExpenseSummary toExpenseSummary(Expense expense);
 
     List<ExpenseSummary> toExpenseSummaries(List<Expense> expenses);
+
+    @Mapping(source = "expenseAmount", target = "amount")
+    @Mapping(source = "expenseDate", target = "expenseDate")
+    @Mapping(source = "comment", target = "comment")
+    Expense toExpense(ExpenseDto expenseDto);
 }
