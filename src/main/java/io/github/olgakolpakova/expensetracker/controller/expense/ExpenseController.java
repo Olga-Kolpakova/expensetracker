@@ -23,10 +23,10 @@ public class ExpenseController {
             summary = "Adds a new expense to the database and updates the account balance",
             description = """
                     Creates a new expense in the database and decreases account balance by the sum of expense. Possible errors:
-                    "- 403 (FORBIDDEN): app user ID and account ID do not match.
-                    "- 404 (DATA_NOT_FOUND): app user ID, expense category ID, or account ID not found.
-                    "- 422 (UNPROCESSABLE_ENTITY): expense amount exceeds the available balance of the account.
-                    "- 400 (BAD_REQUEST): request body fails validation (missing required field, invalid format, expense date in the future, etc.).""")
+                    - 400 (BAD_REQUEST): request body fails validation (missing required field, invalid format, expense date in the future, etc.).
+                    - 403 (FORBIDDEN): app user ID and account ID do not match.
+                    - 404 (DATA_NOT_FOUND): app user ID, expense category ID, or account ID not found.
+                    - 422 (UNPROCESSABLE_ENTITY): expense amount exceeds the available balance of the account.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "OK"),
             @ApiResponse(responseCode = "400", description = "Request body fails validation"),
