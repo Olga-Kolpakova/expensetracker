@@ -57,4 +57,14 @@ public class ExpenseController {
     public List<ExpenseSummary> getAllExpenses() {
         return expenseService.getAllExpenses();
     }
+
+    @DeleteMapping("/expenses/{expenseId}")
+    @Operation(summary = "Deletes an expense by ID and updates the account balance",
+            description = "Removes an expense with the specified ID from the database and increases the related account balance by the expense amount. If the expense with the provided ID is not found, an error with the code 404 (DATA_NOT_FOUND) is returned.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "OK"),
+            @ApiResponse(responseCode = "404", description = "Expense not found")})
+    public void deleteExpense(@PathVariable Integer expenseId) {
+        expenseService.deleteExpenseBy(expenseId);
+    }
 }

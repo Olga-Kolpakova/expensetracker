@@ -37,7 +37,7 @@ public class ExpenseService {
     public void addExpense(ExpenseDto expenseDto) {
         validateExpenseDto(expenseDto);
         Expense expense = createExpense(expenseDto);
-        updateAccountBalance(expenseDto.getAccountId(), expenseDto.getExpenseAmount());
+        decreaseAccountBalance(expenseDto.getAccountId(), expenseDto.getExpenseAmount());
         expenseRepository.save(expense);
     }
 
@@ -50,6 +50,13 @@ public class ExpenseService {
     public List<ExpenseSummary> getAllExpenses() {
         List<Expense> expenses = expenseRepository.findAll();
         return expenseMapper.toExpenseSummaries(expenses);
+    }
+
+    @Transactional
+    public void deleteExpenseBy(Integer expenseId) {
+        Expense expense = getValidExpense(expenseId);
+        increaseAccountBalance(expense.getAccount().getId(), expense.getAmount());
+        expenseRepository.delete(expense);
     }
 
     private Expense createExpense(ExpenseDto expenseDto) {
@@ -115,9 +122,20 @@ public class ExpenseService {
         expense.setExpenseCategory(expenseCategory);
     }
 
-    private void updateAccountBalance(Integer accountId, BigDecimal expenseAmount) {
+    private void decreaseAccountBalance(Integer accountId, BigDecimal expenseAmount) {
         Account account = accountRepository.getReferenceById(accountId);
         account.setAmount(account.getAmount().subtract(expenseAmount));
+        accountRepository.save(account);
+    }
+
+    private Expense getValidExpense(Integer expenseId) {
+        return expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new DataNotFoundException(EXPENSE_NOT_FOUND.getMessage()));
+    }
+
+    private void increaseAccountBalance(Integer accountId, BigDecimal expenseAmount) {
+        Account account = accountRepository.getReferenceById(accountId);
+        account.setAmount(account.getAmount().add(expenseAmount));
         accountRepository.save(account);
     }
 }
