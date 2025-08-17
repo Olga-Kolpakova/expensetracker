@@ -18,7 +18,6 @@ public interface ExpenseMapper {
     @Mapping(source = "amount", target = "expenseAmount")
     @Mapping(source = "expenseDate", target = "expenseDate")
     @Mapping(source = "comment", target = "appUserComment")
-    @Mapping(source = "account.amount", target = "remainingBalance")
     ExpenseSummary toExpenseSummary(Expense expense);
 
     List<ExpenseSummary> toExpenseSummaries(List<Expense> expenses);

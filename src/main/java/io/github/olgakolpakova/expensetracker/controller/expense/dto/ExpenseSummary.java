@@ -35,7 +35,4 @@ public class ExpenseSummary implements Serializable {
 
     @Size(max = 255)
     private String appUserComment;
-
-    @NotNull
-    private BigDecimal remainingBalance;
 }
