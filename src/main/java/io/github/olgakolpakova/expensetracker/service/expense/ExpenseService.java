@@ -1,7 +1,8 @@
 package io.github.olgakolpakova.expensetracker.service.expense;
 
-import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseDto;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseCreateDto;
 import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseSummary;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseUpdateDto;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.DataNotFoundException;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.ForbiddenException;
 import io.github.olgakolpakova.expensetracker.infrastructure.rest.exception.UnprocessableEntityException;
@@ -34,10 +35,10 @@ public class ExpenseService {
     private final ExpenseMapper expenseMapper;
 
     @Transactional
-    public void addExpense(ExpenseDto expenseDto) {
-        validateExpenseDto(expenseDto);
-        Expense expense = createExpense(expenseDto);
-        decreaseAccountBalance(expenseDto.getAccountId(), expenseDto.getExpenseAmount());
+    public void addExpense(ExpenseCreateDto expenseCreateDto) {
+        validateExpenseCreateDto(expenseCreateDto);
+        Expense expense = createExpense(expenseCreateDto);
+        decreaseAccountBalance(expenseCreateDto.getAccountId(), expenseCreateDto.getExpenseAmount());
         expenseRepository.save(expense);
     }
 
@@ -53,28 +54,48 @@ public class ExpenseService {
     }
 
     @Transactional
+    public void updateExpense(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
+        getValidExpense(expenseId);
+        validateExpenseUpdateDto(expenseId, expenseUpdateDto);
+
+        Expense oldExpense = expenseRepository.getReferenceById(expenseId);
+        BigDecimal oldExpenseAmount = oldExpense.getAmount();
+
+        Expense newExpense = getUpdatedExpense(expenseId, expenseUpdateDto);
+        adjustAccountBalance(newExpense.getAccount().getId(), newExpense.getAmount(), oldExpenseAmount);
+        expenseRepository.save(newExpense);
+    }
+
+    @Transactional
     public void deleteExpenseBy(Integer expenseId) {
         Expense expense = getValidExpense(expenseId);
         increaseAccountBalance(expense.getAccount().getId(), expense.getAmount());
         expenseRepository.delete(expense);
     }
 
-    private Expense createExpense(ExpenseDto expenseDto) {
-        Expense expense = expenseMapper.toExpense(expenseDto);
+    private Expense createExpense(ExpenseCreateDto expenseCreateDto) {
+        Expense expense = expenseMapper.toExpense(expenseCreateDto);
 
-        addAppUserToExpense(expenseDto.getAppUserId(), expense);
-        addAccountToExpense(expenseDto.getAccountId(), expense);
-        addExpenseCategoryToExpense(expenseDto.getExpenseCategoryId(), expense);
+        addAppUserToExpense(expenseCreateDto.getAppUserId(), expense);
+        addAccountToExpense(expenseCreateDto.getAccountId(), expense);
+        addExpenseCategoryToExpense(expenseCreateDto.getExpenseCategoryId(), expense);
 
         return expense;
     }
 
-    private void validateExpenseDto(ExpenseDto expenseDto) {
-        getValidAppUser(expenseDto.getAppUserId());
-        getValidAccount(expenseDto.getAccountId());
-        getValidExpenseCategory(expenseDto.getExpenseCategoryId());
-        ensureAccountBelongsToAppUser(expenseDto.getAppUserId(), expenseDto.getAccountId());
-        ensureSufficientBalance(expenseDto.getAccountId(), expenseDto.getExpenseAmount());
+    private void validateExpenseCreateDto(ExpenseCreateDto expenseCreateDto) {
+        getValidAppUser(expenseCreateDto.getAppUserId());
+        getValidAccount(expenseCreateDto.getAccountId());
+        getValidExpenseCategory(expenseCreateDto.getExpenseCategoryId());
+        ensureAccountBelongsToAppUser(expenseCreateDto.getAppUserId(), expenseCreateDto.getAccountId());
+        ensureSufficientBalanceForCreate(expenseCreateDto.getAccountId(), expenseCreateDto.getExpenseAmount());
+    }
+
+
+    private void validateExpenseUpdateDto(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
+        getValidExpenseCategory(expenseUpdateDto.getExpenseCategoryId());
+        Expense existingExpense = expenseRepository.getReferenceById(expenseId);
+        ensureSufficientBalanceForUpdate(existingExpense.getAccount().getId(), expenseUpdateDto.getAmount(), existingExpense.getAmount());
     }
 
     private void getValidAppUser(Integer appUserId) {
@@ -92,11 +113,33 @@ public class ExpenseService {
                 .orElseThrow(() -> new DataNotFoundException(EXPENSE_CATEGORY_NOT_FOUND.getMessage()));
     }
 
-    private void ensureSufficientBalance(Integer accountId, BigDecimal expenseAmount) {
+    private Expense getValidExpense(Integer expenseId) {
+        return expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new DataNotFoundException(EXPENSE_NOT_FOUND.getMessage()));
+    }
+
+    private void ensureSufficientBalanceForCreate(Integer accountId, BigDecimal expenseAmount) {
         Account account = accountRepository.getReferenceById(accountId);
         if (expenseAmount.compareTo(account.getAmount()) > 0) {
             throw new UnprocessableEntityException(EXPENSE_AMOUNT_EXCEEDS_AVAILABLE_BALANCE.getMessage());
         }
+    }
+
+    private void ensureSufficientBalanceForUpdate(Integer accountId, BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount) {
+        Account account = accountRepository.getReferenceById(accountId);
+        if (expenseIncreased(newExpenseAmount, existingExpenseAmount) && notEnoughBalance(newExpenseAmount, existingExpenseAmount, account.getAmount())) {
+            throw new UnprocessableEntityException(EXPENSE_AMOUNT_EXCEEDS_AVAILABLE_BALANCE.getMessage());
+        }
+    }
+
+    private boolean expenseIncreased(BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount) {
+        BigDecimal delta = newExpenseAmount.subtract(existingExpenseAmount);
+        return delta.compareTo(BigDecimal.ZERO) > 0;
+    }
+
+    private boolean notEnoughBalance(BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount, BigDecimal availableBalance) {
+        BigDecimal delta = newExpenseAmount.subtract(existingExpenseAmount);
+        return delta.compareTo(availableBalance) > 0;
     }
 
     private void ensureAccountBelongsToAppUser(Integer appUserId, Integer accountId) {
@@ -122,21 +165,45 @@ public class ExpenseService {
         expense.setExpenseCategory(expenseCategory);
     }
 
+    private Expense getUpdatedExpense(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
+        Expense expense = expenseRepository.getReferenceById(expenseId);
+        expenseMapper.updateExpense(expenseUpdateDto, expense);
+        handleExpenseCategoryUpdate(expenseUpdateDto, expense);
+        return expense;
+    }
+
+    private void handleExpenseCategoryUpdate(ExpenseUpdateDto expenseUpdateDto, Expense expense) {
+        if (isExpenseCategoryChanged(expenseUpdateDto, expense)) {
+            ExpenseCategory expenseCategory = expenseCategoryRepository.getReferenceById(expenseUpdateDto.getExpenseCategoryId());
+            expense.setExpenseCategory(expenseCategory);
+        }
+    }
+
+    private static boolean isExpenseCategoryChanged(ExpenseUpdateDto expenseUpdateDto, Expense expense) {
+        return !expenseUpdateDto.getExpenseCategoryId().equals(expense.getExpenseCategory().getId());
+    }
+
     private void decreaseAccountBalance(Integer accountId, BigDecimal expenseAmount) {
         Account account = accountRepository.getReferenceById(accountId);
         account.setAmount(account.getAmount().subtract(expenseAmount));
         accountRepository.save(account);
     }
 
-    private Expense getValidExpense(Integer expenseId) {
-        return expenseRepository.findById(expenseId)
-                .orElseThrow(() -> new DataNotFoundException(EXPENSE_NOT_FOUND.getMessage()));
-    }
-
     private void increaseAccountBalance(Integer accountId, BigDecimal expenseAmount) {
         Account account = accountRepository.getReferenceById(accountId);
         account.setAmount(account.getAmount().add(expenseAmount));
         accountRepository.save(account);
+    }
+
+    private void adjustAccountBalance(Integer accountId, BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount) {
+        if (!newExpenseAmount.equals(existingExpenseAmount)) {
+            BigDecimal delta = newExpenseAmount.subtract(existingExpenseAmount);
+            if (delta.compareTo(BigDecimal.ZERO) > 0) {
+                decreaseAccountBalance(accountId, delta);
+            } else {
+                increaseAccountBalance(accountId, delta.abs());
+            }
+        }
     }
 }
 

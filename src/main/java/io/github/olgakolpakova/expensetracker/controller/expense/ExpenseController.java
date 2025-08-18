@@ -1,7 +1,8 @@
 package io.github.olgakolpakova.expensetracker.controller.expense;
 
-import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseDto;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseCreateDto;
 import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseSummary;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseUpdateDto;
 import io.github.olgakolpakova.expensetracker.service.expense.ExpenseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -34,8 +35,8 @@ public class ExpenseController {
             @ApiResponse(responseCode = "404", description = "App user, account, or expense category not found"),
             @ApiResponse(responseCode = "422", description = "Expense amount exceeds available balance")
     })
-    public void addExpense(@RequestBody @Valid ExpenseDto expenseDto) {
-        expenseService.addExpense(expenseDto);
+    public void addExpense(@RequestBody @Valid ExpenseCreateDto expenseCreateDto) {
+        expenseService.addExpense(expenseCreateDto);
     }
 
     @GetMapping("/expense/{expenseId}")
@@ -56,6 +57,25 @@ public class ExpenseController {
             @ApiResponse(responseCode = "200", description = "OK")})
     public List<ExpenseSummary> getAllExpenses() {
         return expenseService.getAllExpenses();
+    }
+
+    @PutMapping("/expense/{expenseId}")
+    @Operation(
+            summary = "Updates an existing expense and adjust account balance if necessary",
+            description = """
+                    Updates the expense with the provided ID. If the updated expense amount differs from the original one, the account balance will be adjusted accordingly. Possible errors:
+                    - 400 (BAD_REQUEST): request body fails validation (invalid format, expense date in the future, etc.).
+                    - 404 (DATA_NOT_FOUND): expense ID or expense category ID not found.
+                    - 422 (UNPROCESSABLE_ENTITY): expense amount exceeds the available balance of the account.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Expense successfully updated"),
+            @ApiResponse(responseCode = "400", description = "Request body fails validation"),
+            @ApiResponse(responseCode = "403", description = "App user ID and account ID do not match"),
+            @ApiResponse(responseCode = "404", description = "Expense ID or expense category ID not found"),
+            @ApiResponse(responseCode = "422", description = "Expense amount exceeds available balance")
+    })
+    public void updateExpense(@PathVariable Integer expenseId, @RequestBody @Valid ExpenseUpdateDto expenseUpdateDto) {
+        expenseService.updateExpense(expenseId, expenseUpdateDto);
     }
 
     @DeleteMapping("/expenses/{expenseId}")

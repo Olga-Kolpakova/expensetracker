@@ -1,11 +1,9 @@
 package io.github.olgakolpakova.expensetracker.persistance.expense;
 
-import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseDto;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseCreateDto;
 import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseSummary;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingConstants;
-import org.mapstruct.ReportingPolicy;
+import io.github.olgakolpakova.expensetracker.controller.expense.dto.ExpenseUpdateDto;
+import org.mapstruct.*;
 
 import java.util.List;
 
@@ -25,5 +23,9 @@ public interface ExpenseMapper {
     @Mapping(source = "expenseAmount", target = "amount")
     @Mapping(source = "expenseDate", target = "expenseDate")
     @Mapping(source = "comment", target = "comment")
-    Expense toExpense(ExpenseDto expenseDto);
+    Expense toExpense(ExpenseCreateDto expenseCreateDto);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @InheritConfiguration(name = "toExpense")
+    Expense updateExpense(ExpenseUpdateDto expenseUpdateDto, @MappingTarget Expense expense);
 }
