@@ -61,9 +61,9 @@ public class ExpenseController {
 
     @PutMapping("/expense/{expenseId}")
     @Operation(
-            summary = "Updates an existing expense and adjust account balance if necessary",
+            summary = "Updates an existing expense and adjust account balance if necessary.",
             description = """
-                    Updates the expense with the provided ID. If the updated expense amount differs from the original one, the account balance will be adjusted accordingly. Possible errors:
+                    Updates the expense with the provided ID. If there are any null value fields, they won't be updated. If the updated expense amount differs from the original one, the account balance will be adjusted accordingly. Possible errors:
                     - 400 (BAD_REQUEST): request body fails validation (invalid format, expense date in the future, etc.).
                     - 404 (DATA_NOT_FOUND): expense ID or expense category ID not found.
                     - 422 (UNPROCESSABLE_ENTITY): expense amount exceeds the available balance of the account.""")

@@ -43,8 +43,7 @@ public class ExpenseService {
     }
 
     public ExpenseSummary getExpenseById(Integer expenseId) {
-        Expense expense = expenseRepository.findById(expenseId)
-                .orElseThrow(() -> new DataNotFoundException(EXPENSE_NOT_FOUND.getMessage()));
+        Expense expense = getValidExpense(expenseId);
         return expenseMapper.toExpenseSummary(expense);
     }
 
@@ -55,15 +54,16 @@ public class ExpenseService {
 
     @Transactional
     public void updateExpense(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
-        getValidExpense(expenseId);
         validateExpenseUpdateDto(expenseId, expenseUpdateDto);
 
-        Expense oldExpense = expenseRepository.getReferenceById(expenseId);
-        BigDecimal oldExpenseAmount = oldExpense.getAmount();
+        Expense expense = expenseRepository.getReferenceById(expenseId);
+        BigDecimal oldExpenseAmount = expense.getAmount();
+        expenseMapper.updateExpense(expenseUpdateDto, expense);
+        handleExpenseCategoryUpdate(expenseUpdateDto, expense);
 
-        Expense newExpense = getUpdatedExpense(expenseId, expenseUpdateDto);
-        adjustAccountBalance(newExpense.getAccount().getId(), newExpense.getAmount(), oldExpenseAmount);
-        expenseRepository.save(newExpense);
+        adjustAccountBalance(expense.getAccount().getId(), expense.getAmount(), oldExpenseAmount);
+
+        expenseRepository.save(expense);
     }
 
     @Transactional
@@ -91,11 +91,14 @@ public class ExpenseService {
         ensureSufficientBalanceForCreate(expenseCreateDto.getAccountId(), expenseCreateDto.getExpenseAmount());
     }
 
-
     private void validateExpenseUpdateDto(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
-        getValidExpenseCategory(expenseUpdateDto.getExpenseCategoryId());
-        Expense existingExpense = expenseRepository.getReferenceById(expenseId);
-        ensureSufficientBalanceForUpdate(existingExpense.getAccount().getId(), expenseUpdateDto.getAmount(), existingExpense.getAmount());
+        Expense existingExpense = getValidExpense(expenseId);
+        if (expenseUpdateDto.getExpenseCategoryId() != null) {
+            getValidExpenseCategory(expenseUpdateDto.getExpenseCategoryId());
+        }
+        if (expenseUpdateDto.getAmount() != null) {
+            ensureSufficientBalanceForUpdate(existingExpense.getAccount().getId(), expenseUpdateDto.getAmount(), existingExpense.getAmount());
+        }
     }
 
     private void getValidAppUser(Integer appUserId) {
@@ -165,13 +168,6 @@ public class ExpenseService {
         expense.setExpenseCategory(expenseCategory);
     }
 
-    private Expense getUpdatedExpense(Integer expenseId, ExpenseUpdateDto expenseUpdateDto) {
-        Expense expense = expenseRepository.getReferenceById(expenseId);
-        expenseMapper.updateExpense(expenseUpdateDto, expense);
-        handleExpenseCategoryUpdate(expenseUpdateDto, expense);
-        return expense;
-    }
-
     private void handleExpenseCategoryUpdate(ExpenseUpdateDto expenseUpdateDto, Expense expense) {
         if (isExpenseCategoryChanged(expenseUpdateDto, expense)) {
             ExpenseCategory expenseCategory = expenseCategoryRepository.getReferenceById(expenseUpdateDto.getExpenseCategoryId());
@@ -180,7 +176,7 @@ public class ExpenseService {
     }
 
     private static boolean isExpenseCategoryChanged(ExpenseUpdateDto expenseUpdateDto, Expense expense) {
-        return !expenseUpdateDto.getExpenseCategoryId().equals(expense.getExpenseCategory().getId());
+        return expenseUpdateDto.getExpenseCategoryId() != null && !expenseUpdateDto.getExpenseCategoryId().equals(expense.getExpenseCategory().getId());
     }
 
     private void decreaseAccountBalance(Integer accountId, BigDecimal expenseAmount) {
