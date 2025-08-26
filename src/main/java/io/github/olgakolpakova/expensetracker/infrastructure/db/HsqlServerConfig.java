@@ -10,10 +10,6 @@ import org.springframework.context.annotation.Configuration;
 public class HsqlServerConfig {
     private static final Logger log = LoggerFactory.getLogger(HsqlServerConfig.class);
 
-    /**
-     * This bean starts an HSQLDB Server on port 9001, backed by an in-memory database named "mydb".
-     * IntelliJ can then connect to jdbc:hsqldb:hsql://localhost:9001/mydb.
-     */
     @Bean(initMethod = "start", destroyMethod = "stop")
     public Server hsqlServer() {
         Server server = new Server();

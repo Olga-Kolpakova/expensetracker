@@ -30,5 +30,4 @@ public class AppUser {
     @NotNull
     @Column(name = "EMAIL", nullable = false, length = 100)
     private String email;
-
 }

@@ -1,8 +1,8 @@
 package io.github.olgakolpakova.expensetracker.persistance.expense;
 
-import io.github.olgakolpakova.expensetracker.persistance.expensecategory.ExpenseCategory;
 import io.github.olgakolpakova.expensetracker.persistance.account.Account;
 import io.github.olgakolpakova.expensetracker.persistance.appuser.AppUser;
+import io.github.olgakolpakova.expensetracker.persistance.expensecategory.ExpenseCategory;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -47,5 +47,4 @@ public class Expense {
     @Size(max = 255)
     @Column(name = "COMMENT")
     private String comment;
-
 }

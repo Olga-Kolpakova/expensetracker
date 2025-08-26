@@ -20,5 +20,4 @@ public class ExpenseCategory {
     @NotNull
     @Column(name = "NAME", nullable = false, length = 50)
     private String name;
-
 }

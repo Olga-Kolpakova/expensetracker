@@ -37,7 +37,7 @@ public class ExpenseService {
     @Transactional
     public void addExpense(ExpenseCreateDto dto) {
         Expense expense = createExpenseFrom(dto);
-        adjustAccountBalance(dto.getAccountId(), dto.getExpenseAmount().negate());
+        updateAccountBalance(dto.getAccountId(), dto.getExpenseAmount().negate());
         expenseRepository.save(expense);
     }
 
@@ -56,14 +56,14 @@ public class ExpenseService {
         Expense oldExpense = getValidExpense(expenseId);
         BigDecimal oldExpenseAmount = oldExpense.getAmount();
         Expense updatedExpense = createUpdatedExpenseFrom(oldExpense, dto);
-        adjustAccountBalance(updatedExpense.getAccount().getId(), updatedExpense.getAmount(), oldExpenseAmount);
+        updateAccountBalance(updatedExpense.getAccount().getId(), updatedExpense.getAmount(), oldExpenseAmount);
         expenseRepository.save(updatedExpense);
     }
 
     @Transactional
     public void deleteExpenseBy(Integer expenseId) {
         Expense expense = getValidExpense(expenseId);
-        adjustAccountBalance(expense.getAccount().getId(), expense.getAmount());
+        updateAccountBalance(expense.getAccount().getId(), expense.getAmount());
         expenseRepository.delete(expense);
     }
 
@@ -158,16 +158,16 @@ public class ExpenseService {
         return expenseUpdateDto.getExpenseCategoryId() != null && !expenseUpdateDto.getExpenseCategoryId().equals(expense.getExpenseCategory().getId());
     }
 
-    private void adjustAccountBalance(Integer accountId, BigDecimal expenseAmount) {
+    private void updateAccountBalance(Integer accountId, BigDecimal expenseAmount) {
         Account account = accountRepository.getReferenceById(accountId);
         account.setAmount(account.getAmount().add(expenseAmount));
         accountRepository.save(account);
     }
 
-    private void adjustAccountBalance(Integer accountId, BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount) {
+    private void updateAccountBalance(Integer accountId, BigDecimal newExpenseAmount, BigDecimal existingExpenseAmount) {
         if (!newExpenseAmount.equals(existingExpenseAmount)) {
             BigDecimal delta = newExpenseAmount.subtract(existingExpenseAmount);
-            adjustAccountBalance(accountId, delta.negate());
+            updateAccountBalance(accountId, delta.negate());
         }
     }
 }
