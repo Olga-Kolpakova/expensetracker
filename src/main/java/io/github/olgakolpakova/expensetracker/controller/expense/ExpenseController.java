@@ -78,7 +78,7 @@ public class ExpenseController {
         expenseService.updateExpense(expenseId, expenseUpdateDto);
     }
 
-    @DeleteMapping("/expenses/{expenseId}")
+    @DeleteMapping("/expense/{expenseId}")
     @Operation(summary = "Deletes an expense by ID and updates the account balance",
             description = "Removes an expense with the specified ID from the database and increases the related account balance by the expense amount. If the expense with the provided ID is not found, an error with the code 404 (DATA_NOT_FOUND) is returned.")
     @ApiResponses(value = {
