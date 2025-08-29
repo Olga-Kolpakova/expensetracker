@@ -26,6 +26,8 @@ public interface ExpenseMapper {
     Expense toExpense(ExpenseCreateDto expenseCreateDto);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @InheritConfiguration(name = "toExpense")
+    @Mapping(source = "expenseAmount", target = "amount")
+    @Mapping(source = "expenseDate", target = "expenseDate")
+    @Mapping(source = "comment", target = "comment")
     Expense updateExpense(ExpenseUpdateDto expenseUpdateDto, @MappingTarget Expense expense);
 }

@@ -24,7 +24,7 @@ public class ExpenseUpdateDto implements Serializable {
     private Integer expenseCategoryId;
 
     @Positive(message = "Expense amount must be a positive number")
-    private BigDecimal amount;
+    private BigDecimal expenseAmount;
 
     @PastOrPresent(message = "Expense date must be in the past or present")
     private LocalDate expenseDate;

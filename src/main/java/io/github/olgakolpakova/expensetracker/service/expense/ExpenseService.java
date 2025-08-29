@@ -87,8 +87,8 @@ public class ExpenseService {
         if (dto.getExpenseCategoryId() != null) {
             getValidExpenseCategory(dto.getExpenseCategoryId());
         }
-        if (dto.getAmount() != null) {
-            validateSufficientFunds(expense.getAccount(), dto.getAmount(), expense.getAmount());
+        if (dto.getExpenseAmount() != null) {
+            validateSufficientFunds(expense.getAccount(), dto.getExpenseAmount(), expense.getAmount());
         }
         expenseMapper.updateExpense(dto, expense);
         handleExpenseCategoryUpdate(dto, expense);
