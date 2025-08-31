@@ -47,4 +47,5 @@ public class Expense {
     @Size(max = 255)
     @Column(name = "COMMENT")
     private String comment;
+
 }

@@ -1,6 +1,5 @@
 package io.github.olgakolpakova.expensetracker.controller.expense.dto;
 
-import io.github.olgakolpakova.expensetracker.persistance.expense.Expense;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -12,9 +11,6 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * DTO for {@link Expense}
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

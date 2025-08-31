@@ -30,4 +30,5 @@ public interface ExpenseMapper {
     @Mapping(source = "expenseDate", target = "expenseDate")
     @Mapping(source = "comment", target = "comment")
     Expense updateExpense(ExpenseUpdateDto expenseUpdateDto, @MappingTarget Expense expense);
+
 }

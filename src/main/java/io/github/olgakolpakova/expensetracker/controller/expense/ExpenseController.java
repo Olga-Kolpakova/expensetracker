@@ -87,4 +87,5 @@ public class ExpenseController {
     public void deleteExpense(@PathVariable Integer expenseId) {
         expenseService.deleteExpenseBy(expenseId);
     }
+
 }
